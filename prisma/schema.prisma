@@ -1,0 +1,77 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String   @id @default(uuid())
+  username   String   @unique
+  email      String   @unique
+  password   String
+  type       UserType @default(CITIZEN)
+  localityId String
+  locality   Locality @relation(fields: [localityId], references: [id], onDelete: Cascade)
+  issues     Issue[] // One user can create multiple issues
+  upvotes    upvotes[] // One user can upvote multiple issues
+}
+
+enum UserType {
+  CITIZEN
+  ADMIN
+}
+
+model Locality {
+  id     String  @id @default(uuid())
+  name   String  @unique
+  users  User[] // A locality has multiple users
+  issues Issue[] // A locality has multiple issues
+  tags   Tag[] // A locality has multiple tags
+}
+
+model Issue {
+  id          String   @id @default(uuid())
+  userId      String
+  localityId  String
+  createdAt   DateTime @default(now())
+  subject     String
+  tagId       String
+  subTags     String[]
+  description String
+  isResolved  Boolean  @default(false)
+  upvotes     Int      @default(0)
+  adminReply  String? // Nullable for unresolved issues
+  upvoters upvotes[]
+
+  imageUrls      String[] // Stores citizen-uploaded images
+  adminImageUrls String[] // Stores admin-reply images
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  locality Locality @relation(fields: [localityId], references: [id], onDelete: Cascade)
+  tag      Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+}
+
+model upvotes{
+  userId String
+  issueId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  issue Issue @relation(fields: [issueId], references: [id], onDelete: Cascade)
+   @@id([issueId, userId])
+}
+
+model Tag {
+  id         String   @id @default(uuid())
+  title      String 
+  issues     Issue[] // One tag can have multiple issues
+  localityId String
+  locality   Locality @relation(fields: [localityId], references: [id], onDelete: Cascade)
+}
